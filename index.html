@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ароматно и точка — оригинальная парфюмерия, распив от 2 мл</title>
-<meta name="description" content="Более 30 000 позиций оригинальной парфюмерии. Распив и пробники от 2 до 50 мл. Оперативная доставка по всей России.">
+<meta name="description" content="Оригинальная парфюмерия. Распив и пробники от 2 до 50 мл. Оперативная доставка по всей России.">
 <link rel="canonical" href="https://aromatno.shop/">
 <meta name="theme-color" content="#EEE4DA">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ru_RU">
 <meta property="og:site_name" content="Ароматно и точка">
 <meta property="og:title" content="Ароматно и точка — оригинальная парфюмерия, распив от 2 мл">
-<meta property="og:description" content="Более 30 000 позиций оригинальной парфюмерии. Распив и пробники от 2 до 50 мл. Доставка по всей России.">
+<meta property="og:description" content="Оригинальная парфюмерия. Распив и пробники от 2 до 50 мл. Доставка по всей России.">
 <meta property="og:url" content="https://aromatno.shop/">
 <meta property="og:image" content="https://aromatno.shop/assets/img/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -33,7 +33,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Golos+Text:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/style.css?v=shared1">
 </head>
 <body>
 <a class="skip" href="#view">Перейти к содержимому</a>
@@ -61,7 +61,7 @@
       <form class="search js-search" id="search" role="search" autocomplete="off">
         <label class="visually-hidden" for="search-input">Поиск по каталогу</label>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
-        <input class="js-q" id="search-input" type="search" placeholder="Аромат, бренд или нота">
+        <input class="js-q" id="search-input" type="search" placeholder="Аромат или бренд">
         <div class="search__results" hidden></div>
       </form>
       <button class="icon-btn header__find" data-action="search-open" aria-label="Открыть поиск">
@@ -79,7 +79,8 @@
   </div>
 </header>
 
-<main id="view" tabindex="-1"></main>
+<p id="catalog-status" class="wrap" hidden>Показан базовый каталог. Последние изменения недоступны. Уточните цену и наличие у менеджера.</p>
+<main id="view" tabindex="-1"><section class="page" role="status">Загружаем каталог…</section></main>
 
 <footer class="footer">
   <div class="footer__in">
@@ -93,7 +94,6 @@
       <h2>Каталог</h2>
       <a href="#catalog" data-go-gender="f">Женские ароматы</a>
       <a href="#catalog" data-go-gender="m">Мужские ароматы</a>
-      <a href="#catalog" data-go-gender="u">Унисекс</a>
       <a href="#brands">Все бренды</a>
     </div>
     <div class="footer__col">
@@ -140,7 +140,7 @@
     <label class="visually-hidden" for="sheet-input">Поиск по каталогу</label>
     <div class="sheet__field">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
-      <input class="js-q" id="sheet-input" type="search" placeholder="Аромат, бренд или нота" enterkeyhint="search">
+      <input class="js-q" id="sheet-input" type="search" placeholder="Аромат или бренд" enterkeyhint="search">
     </div>
     <button type="button" class="sheet__close" data-action="search-close">Закрыть</button>
     <div class="search__results" hidden></div>
@@ -178,7 +178,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="assets/js/config.js" defer></script>
-<script src="assets/js/data.js" defer></script>
-<script src="assets/js/app.js" defer></script>
+<script src="assets/js/data.js?v=shared1" defer></script>
+<script src="assets/js/app.js?v=shared1" defer></script>
 </body>
 </html>
