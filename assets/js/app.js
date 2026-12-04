@@ -452,7 +452,7 @@
 
   function cartCount() { return cart.reduce(function (s, l) { return s + l.qty; }, 0); }
 
-  function saveCart() { store.set('aromo-cart', cart); renderCart(); }
+  function saveCart() { store.set('aromo-cart', cart); renderCart(); window.siteVisits?.(current?.id,cart); }
 
   function renderCart() {
     var n = cartCount();
@@ -723,6 +723,7 @@
     title = title || TITLES[h];
     document.title = (title ? title + ' — ' : '') + 'Ароматно и точка' + (title ? '' : ' — оригинальная парфюмерия, распив от 2 мл');
     view.innerHTML = html;
+    window.siteVisits?.(current?.id,cart);
     if (h === 'catalog') updateGrid();
     watchHero(h === '' || h === 'decant');
     watchBuy();

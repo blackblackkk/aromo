@@ -12,7 +12,12 @@ window.AromoCatalog = (() => {
     } finally { clearTimeout(timer); }
   }
 
-  async function changes() {
+  async function changes(strict) {
+    try {
+      const edits=await json('https://api.aromatno.shop/api/changes',5000);
+      if (edits && typeof edits==='object' && !Array.isArray(edits)) return {edits};
+    } catch {}
+    if (strict) return {edits:{},offline:true};
     try {
       const shop = await json(base + 'shop.json', 5000);
       const edits = await json(new URL('/api/changes', shop.admin_api), 5000);
@@ -31,8 +36,8 @@ window.AromoCatalog = (() => {
     });
   }
 
-  async function load() {
-    const [cat, status] = await Promise.all([json(base+'catalog.json'), changes()]);
+  async function load(strict=false) {
+    const [cat, status] = await Promise.all([json(base+'catalog.json'), changes(strict)]);
     const products = [];
     for (const [id,d] of Object.entries(status.edits).reverse()) {
       if (!d || !/^-?\d+$/.test(id)) continue;

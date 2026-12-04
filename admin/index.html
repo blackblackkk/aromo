@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Управление магазином · Ароматно и точка</title>
+<link rel="stylesheet" href="admin.css">
+<header><a href="/">Ароматно и точка •</a><button id="out" hidden>Выйти</button></header>
+<main>
+<form id="login" hidden>
+<h1>Вход в магазин</h1>
+<p>Отправьте <b>/admin</b> в личный чат с ботом магазина. Введите полученный код в течение пяти минут.</p>
+<label>Одноразовый код<input name="code" type="password" autocomplete="one-time-code" required></label>
+<button class="primary">Войти</button>
+</form>
+<nav hidden><button data-tab="products">Товары</button><button data-tab="visitors">Посетители сайта</button><button data-tab="users">Telegram</button></nav>
+<p id="status" role="status">Подключаемся…</p>
+<section id="content"></section>
+</main>
+<script src="../assets/js/data.js?v=admin2"></script>
+<script src="admin.js"></script>
+</html>
