@@ -2,6 +2,7 @@
 const $=s=>document.querySelector(s), root=$('#content'), statusBox=$('#status');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const api='https://api.aromatno.shop/api', catalog=window.AromoCatalog;
+let passwordMode=false;
 let products=[],byId=new Map(),tab='',version=0,query='';
 const stamp=t=>new Date(t).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})+' МСК';
 function locked(){
@@ -14,14 +15,37 @@ async function request(path,method='GET',body){
   try {r=await fetch(api+path,{method,body,credentials:'include',cache:'no-store',
     headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(20000)});}
   catch {throw Error('Нет связи с api.aromatno.shop. Проверьте подключение и повторите попытку.')}
-  if(r.status===401){locked();throw Error(path==='/site/login'?'Код неверен или истёк. Запросите новый через /admin.':'Введите код из Telegram.')}
+  if(r.status===401){
+    locked();
+    throw Error(path==='/site/login'?(passwordMode?'Неверный пароль.':'Код неверен или истёк.'):'');
+  }
+  if(r.status===429)throw Error('Слишком много попыток. Повторите вход через 15 минут.');
   if(!r.ok)throw Error(r.status===400?await r.text():'Ошибка сервера '+r.status);
   return r.json();
 }
+async function loginMode(){
+  const status=await request('/site/status');
+  passwordMode=status.login==='password';
+  const input=$('#login').elements.password;
+  input.autocomplete=passwordMode?'current-password':'one-time-code';
+  $('#label').textContent=passwordMode?'Пароль администратора':'Одноразовый код';
+  $('#hint').textContent=passwordMode?(status.configured?'':'Сначала задайте пароль в консоли Timeweb.'):
+    'Сервер пока использует код из Telegram. Для входа по паролю обновите сервер. До обновления отправьте /admin боту.';
+  $('#login button').disabled=passwordMode&&!status.configured;
+}
 $('#login').onsubmit=async e=>{
-  e.preventDefault();const input=e.target.elements.code;
-  try {await request('/site/login','POST',input.value.trim());input.value='';await openTab('products');}
-  catch(err){error(err)}
+  e.preventDefault();
+  const input=e.target.elements.password, button=$('#login button');
+  button.disabled=true;
+  try {
+    const previous=passwordMode;
+    await loginMode();
+    if(previous!==passwordMode)throw Error('Способ входа изменился. Введите данные ещё раз.');
+    button.disabled=true;
+    await request('/site/login','POST',passwordMode?input.value:input.value.trim());
+    await openTab('products');
+  }catch(err){error(err)}
+  finally{input.value='';button.disabled=false}
 };
 $('#out').onclick=async()=>{try{await request('/site/logout','POST','{}');locked();statusBox.textContent='Вы вышли.'}catch(e){error(e)}};
 $('nav').onclick=e=>{if(e.target.dataset.tab)openTab(e.target.dataset.tab)};
@@ -125,4 +149,4 @@ function users(rows){
   list(rows.map(u=>{const title=[u.first_name,u.last_name,u.username?'@'+u.username:'',u.user_id].filter(Boolean).join(' ');return {title,key:catalog.norm(title),time:u.last_activity}}),
     'Имя, username или ID',u=>'<article>'+esc(u.title)+'<small>Последняя активность · '+(u.time?stamp(u.time+'Z'):'—')+'</small></article>');
 }
-openTab('products');
+loginMode().then(()=>openTab('products')).catch(error);

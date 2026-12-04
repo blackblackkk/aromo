@@ -7,10 +7,10 @@
 <link rel="stylesheet" href="admin.css">
 <header><a href="/">Ароматно и точка •</a><button id="out" hidden>Выйти</button></header>
 <main>
-<form id="login" hidden>
-<h1>Вход в магазин</h1>
-<p>Отправьте <b>/admin</b> в личный чат с ботом магазина. Введите полученный код в течение пяти минут.</p>
-<label>Одноразовый код<input name="code" type="password" autocomplete="one-time-code" required></label>
+<form id="login" method="post" hidden>
+<h1>Вход в админку</h1>
+<p id="hint"></p>
+<label><span id="label">Пароль администратора</span><input name="password" type="password" autocomplete="current-password" required></label>
 <button class="primary">Войти</button>
 </form>
 <nav hidden><button data-tab="products">Товары</button><button data-tab="visitors">Посетители сайта</button><button data-tab="users">Telegram</button></nav>
@@ -18,5 +18,5 @@
 <section id="content"></section>
 </main>
 <script src="../assets/js/data.js?v=admin2"></script>
-<script src="admin.js"></script>
+<script src="admin.js?v=password1"></script>
 </html>
