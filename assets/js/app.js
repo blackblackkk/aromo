@@ -537,7 +537,7 @@
     need(f.phone, f.phone.value.replace(/\D/g, '').length >= 10, 'Укажите телефон полностью, с кодом — например, +7 900 000-00-00');
     need(f.city, f.city.value.trim().length > 1, 'Укажите город доставки');
     var err = $('#order-error');
-    if (!form.gift.valid()) { err.hidden=false; err.textContent='Проверьте промокод или очистите поле.'; f.promo.focus(); return; }
+    if (!form.gift.valid()) { err.hidden=false; err.textContent=form.gift.error(); f.promo.focus(); return; }
     if (!f.agree.checked) { ok = false; err.hidden = false; err.textContent = 'Отметьте согласие на обработку данных — без него заказ не оформить.'; first = first || f.agree; }
     else err.hidden = true;
     if (!ok) { first.focus(); return; }
@@ -605,6 +605,7 @@
           400: 'Проверьте телефон и поля заказа.',
           409: 'Цена или наличие изменились. Обновите страницу и проверьте корзину.',
           413: 'Сократите комментарий или разделите заказ на части.',
+          422: 'Промокод 2027 действует при покупке полноразмерного флакона. Добавьте флакон или очистите поле промокода.',
           429: 'Слишком много заявок. Попробуйте через минуту.'
         };
         err.textContent = (errors[error.message] || 'Не удалось подтвердить отправку. Попробуйте ещё раз.') + ' Корзина сохранена.';
@@ -762,7 +763,7 @@
     const checkout = view.querySelector('#order');
     if (checkout) checkout.gift = window.attachGift(checkout,
       PRODUCTS.map(p => ({label:(p.b+' '+p.n).trim(),search:p.search})), catalog.norm,
-      active => { $('#delivery-summary').textContent = active ? 'Доставка 0 ₽ · Пробник 0 ₽' : 'Без учёта доставки.'; });
+      active => { $('#delivery-summary').textContent = active ? 'Доставка 0 ₽ · Пробник 0 ₽' : 'Без учёта доставки.'; }, () => cart.map(l => l.title));
     window.siteVisits?.(current?.id,cart);
     if (h === 'catalog') updateGrid();
     watchHero(h === '' || h === 'decant');
