@@ -511,11 +511,12 @@
       '<label><span>Адрес или пункт выдачи (можно уточнить позже)</span><input class="field" name="address" autocomplete="street-address"></label>' +
       '<label><span>Как с вами связаться</span><select class="field" name="contact"><option>Telegram</option><option>WhatsApp</option><option>Звонок</option></select></label>' +
       '<label><span>Комментарий к заказу</span><textarea class="field" name="comment"></textarea></label>' +
+      '<div data-promo><label class=""><span>Промокод</span><input class="field" name="promo" placeholder="Введите промокод" autocomplete="off" maxlength="32"></label><div data-promo-status role="status" style="font-size:14px;margin:6px 0"></div><div data-gift hidden><label class=""><span>Пробник в подарок</span><input class="field" name="sample" placeholder="Бренд или название аромата" maxlength="180" autocomplete="off"></label><div data-suggestions></div><small>Можно выбрать любой аромат. Если оставите поле пустым, менеджер уточнит ваш выбор.</small></div></div>' +
       '<label class="agree"><input type="checkbox" name="agree" required><span>Согласен на обработку персональных данных для оформления заказа</span></label>' +
       '<p class="form__error" id="order-error" role="alert" hidden></p>' +
       '<button class="btn" type="submit">Отправить заказ</button></form>' +
       '<aside class="summary" aria-label="Ваш заказ"><h2>Ваш заказ</h2><ul>' + items + '</ul>' +
-      '<div class="total"><span>Итого</span><b>' + rub(cartTotal()) + '</b></div><small>Без учёта доставки.</small></aside>' +
+      '<div class="total"><span>Итого</span><b>' + rub(cartTotal()) + '</b></div><small id="delivery-summary">Без учёта доставки.</small></aside>' +
       '</div></section>';
   }
 
@@ -536,6 +537,7 @@
     need(f.phone, f.phone.value.replace(/\D/g, '').length >= 10, 'Укажите телефон полностью, с кодом — например, +7 900 000-00-00');
     need(f.city, f.city.value.trim().length > 1, 'Укажите город доставки');
     var err = $('#order-error');
+    if (!form.gift.valid()) { err.hidden=false; err.textContent='Проверьте промокод или очистите поле.'; f.promo.focus(); return; }
     if (!f.agree.checked) { ok = false; err.hidden = false; err.textContent = 'Отметьте согласие на обработку данных — без него заказ не оформить.'; first = first || f.agree; }
     else err.hidden = true;
     if (!ok) { first.focus(); return; }
@@ -548,9 +550,10 @@
       delivery: f.delivery.value, address: f.address.value.trim(), contact: f.contact.value,
       comment: f.comment.value.trim(), items: lines, total: cartTotal()
     };
+    if (form.gift.active()) { order.promo='2027'; order.sample=form.gift.sample(); }
     var text = 'Заказ «Ароматно и точка»\n\n' + lines.map(function (l, i) {
       return (i + 1) + '. ' + l.brand + ' ' + l.name + ' — ' + l.variant + ' × ' + l.qty + ' = ' + rub(l.sum);
-    }).join('\n') + '\n\nИтого: ' + rub(order.total) + ' (без доставки)\n\n' +
+    }).join('\n') + '\n\nИтого: ' + rub(order.total) + (order.promo ? '\nПромокод 2027 · Доставка 0 ₽\nПробник в подарок — '+order.sample : ' (без доставки)') + '\n\n' +
       order.name + ', ' + order.phone + '\n' + order.city + ', ' + order.delivery +
       (order.address ? '\nАдрес: ' + order.address : '') + '\nСвязь: ' + order.contact +
       (order.comment ? '\nКомментарий: ' + order.comment : '');
@@ -590,6 +593,7 @@
         try { sessionStorage.removeItem(keyForReceipt); } catch (_) {}
         cart = []; saveCart();
         $('#view').innerHTML = '<section class="page done"><header class="page__head"><h1>Заказ №' + result.order + ' отправлен<i class="dot"></i></h1>' +
+          (order.promo ? '<p>Промокод 2027 · Бесплатная доставка и пробник в подарок<br>'+esc(order.sample)+'</p>' : '') +
           '<p class="lead">Менеджер свяжется с вами, подтвердит наличие и согласует доставку и оплату.</p></header>' +
           '<a class="btn" href="#catalog">Вернуться в каталог</a></section>';
         window.scrollTo(0, 0);
@@ -755,6 +759,10 @@
     title = title || TITLES[h];
     document.title = (title ? title + ' — ' : '') + 'Ароматно и точка' + (title ? '' : ' — оригинальная парфюмерия, распив от 2 мл');
     view.innerHTML = html;
+    const checkout = view.querySelector('#order');
+    if (checkout) checkout.gift = window.attachGift(checkout,
+      PRODUCTS.map(p => ({label:(p.b+' '+p.n).trim(),search:p.search})), catalog.norm,
+      active => { $('#delivery-summary').textContent = active ? 'Доставка 0 ₽ · Пробник 0 ₽' : 'Без учёта доставки.'; });
     window.siteVisits?.(current?.id,cart);
     if (h === 'catalog') updateGrid();
     watchHero(h === '' || h === 'decant');
