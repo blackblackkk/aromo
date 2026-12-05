@@ -3,10 +3,7 @@
   Пустые поля на сайте не показываются.
 */
 window.AROMO_CONFIG = {
-  // Куда отправлять заказы: адрес обработчика, который принимает POST с JSON
-  // (свой сервер, CRM, Telegram-бот через прокси, Formspree и т. п.).
-  // Пока поле пустое, сайт собирает текст заказа и предлагает отправить его менеджеру.
-  orderEndpoint: '',
+  orderEndpoint: 'https://api.aromatno.shop/api/site/order',
 
   // Контакты. Примеры: telegram: 'https://t.me/aromatno', phone: '+7 900 000-00-00'
   telegram: '',

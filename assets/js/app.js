@@ -541,7 +541,7 @@
     if (!ok) { first.focus(); return; }
     var lines = cart.map(function (l) {
       var p = byId[l.id], v = findVariant(p, l.title);
-      return { brand: p.b, name: p.n, variant: v.title, qty: l.qty, price: v.price, sum: v.price * l.qty };
+      return { id: String(l.id), brand: p.b, name: p.n, variant: v.title, qty: l.qty, price: v.price, sum: v.price * l.qty };
     });
     var order = {
       name: f.name.value.trim(), phone: f.phone.value.trim(), city: f.city.value.trim(),
@@ -554,32 +554,64 @@
       order.name + ', ' + order.phone + '\n' + order.city + ', ' + order.delivery +
       (order.address ? '\nАдрес: ' + order.address : '') + '\nСвязь: ' + order.contact +
       (order.comment ? '\nКомментарий: ' + order.comment : '');
-    order.text = text;
+
     if (!CFG.orderEndpoint) { showOrderText(text); return; }
     var btn = form.querySelector('[type="submit"]');
+    if (btn.disabled) return;
     btn.disabled = true; btn.textContent = 'Отправляем…';
-    fetch(CFG.orderEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(order) })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); })
-      .then(function () {
+    var keyForReceipt;
+    var snapshot = JSON.stringify(cart);
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, 60000);
+    // Keep only a digest and a random receipt key in this tab, never contact details.
+    crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(order)))
+      .then(function (bytes) {
+        var fingerprint = Array.from(new Uint8Array(bytes)).join('-');
+        var key = keyForReceipt = 'aromo-order-' + fingerprint;
+        var id = crypto.randomUUID().replace(/-/g, '');
+        try { id = sessionStorage.getItem(key) || id; sessionStorage.setItem(key, id); } catch (_) {}
+        order.requestId = id;
+        return fetch(CFG.orderEndpoint, {method:'POST', headers:{'Content-Type':'application/json'},
+          credentials:'omit', referrerPolicy:'no-referrer', signal:controller.signal, body:JSON.stringify(order)});
+      })
+      .then(async function (r) {
+        if (r.status === 404 || r.status === 405) { showOrderText(text); return null; }
+        if (!r.ok) throw new Error(String(r.status));
+        var result = await r.json();
+        if (result.ok !== true || result.order !== order.requestId.slice(0,12).toUpperCase()) throw new Error('delivery');
+        return result;
+      })
+      .then(function (result) {
+        if (!result) return;
+        if (JSON.stringify(cart) !== snapshot) {
+          window.alert('Заказ №' + result.order + ' отправлен. Изменённая корзина сохранена.');
+          return;
+        }
+        try { sessionStorage.removeItem(keyForReceipt); } catch (_) {}
         cart = []; saveCart();
-        $('#view').innerHTML = '<section class="page done"><header class="page__head"><h1>Заказ отправлен<i class="dot"></i></h1>' +
+        $('#view').innerHTML = '<section class="page done"><header class="page__head"><h1>Заказ №' + result.order + ' отправлен<i class="dot"></i></h1>' +
           '<p class="lead">Менеджер свяжется с вами, подтвердит наличие и согласует доставку и оплату.</p></header>' +
           '<a class="btn" href="#catalog">Вернуться в каталог</a></section>';
         window.scrollTo(0, 0);
       })
-      .catch(function () {
+      .catch(function (error) {
         btn.disabled = false; btn.textContent = 'Отправить заказ';
         err.hidden = false;
-        err.textContent = 'Заказ не отправился. Проверьте интернет и нажмите «Отправить заказ» ещё раз — корзина сохранена.';
-      });
+        var errors = {
+          400: 'Проверьте телефон и поля заказа.',
+          409: 'Цена или наличие изменились. Обновите страницу и проверьте корзину.',
+          413: 'Сократите комментарий или разделите заказ на части.',
+          429: 'Слишком много заявок. Попробуйте через минуту.'
+        };
+        err.textContent = (errors[error.message] || 'Не удалось подтвердить отправку. Попробуйте ещё раз.') + ' Корзина сохранена.';
+      }).finally(function () { clearTimeout(timer); });
   }
-  // Пока не подключён приём заказов: показываем готовый текст заказа для отправки менеджеру
 
   function showOrderText(text) {
     var links = '';
     if (CFG.telegram) links += '<a class="btn btn--ghost" href="' + esc(CFG.telegram) + '" target="_blank" rel="noopener">Открыть Telegram</a>';
     if (CFG.whatsapp) links += '<a class="btn btn--ghost" href="' + esc(CFG.whatsapp) + '" target="_blank" rel="noopener">Открыть WhatsApp</a>';
-    $('#view').innerHTML = '<section class="page done"><header class="page__head"><h1>Заказ собран<i class="dot"></i></h1>' +
+    $('#view').innerHTML = '<section class="page done"><header class="page__head"><h1>Заказ не отправлен<i class="dot"></i></h1>' +
       '<p class="lead">Скопируйте текст заказа и отправьте его менеджеру — он подтвердит наличие и согласует доставку и оплату.</p></header>' +
       '<pre class="order-text" id="order-text">' + esc(text) + '</pre>' +
       '<div class="done__actions"><button class="btn" data-action="copy-order">Скопировать текст заказа</button>' + links +
