@@ -28,26 +28,36 @@ window.AromoCatalog = (() => {
     }
   }
 
+  function allowedVolume(title) {
+    const label = String(title || '').normalize('NFKC').trim();
+    const volumes = [...label.matchAll(/(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(?:ml|мл)(?![\p{L}\p{N}_])/giu)].map(m=>m[1]);
+    return (/^\d+(?:[.,]\d+)?$/.test(label) ? [label] : volumes).every(v=>Number(v.replace(',','.')) >= 3);
+  }
+
   function variants(d) {
     if (!d?.v?.length) throw Error('Missing variants');
     return d.v.map(([title,price,old],index) => {
       if (!title || !Number.isFinite(price) || price <= 0) throw Error('Invalid variant');
       return {title,price,old,index};
-    });
+    }).filter(v=>allowedVolume(v.title));
   }
 
   async function load(strict=false) {
-    const [cat, status] = await Promise.all([json(base+'catalog.json'), changes(strict)]);
+    const [cat, status, min3] = await Promise.all([
+      json(base+'catalog.json'), changes(strict), json(base+'min3.json').catch(()=>({}))
+    ]);
     const products = [];
     for (const [id,d] of Object.entries(status.edits).reverse()) {
       if (!d || !/^-?\d+$/.test(id)) continue;
       const options = variants(d);
+      if (!options.length) continue;
       products.push({id,b:d.brand,n:d.name,g:+d.section ? 'm':'f',img:d.ph?.[0],
         min:Math.min(...options.map(v=>v.price)),options,detail:d});
     }
     for (const [id,section,brand,name,min,img,chunk] of cat.items) {
-      if (Object.hasOwn(status.edits,id)) continue;
-      products.push({id:String(id),b:cat.brands[brand],n:name,g:section ? 'm':'f',min,img,chunk});
+      if (Object.hasOwn(status.edits,id) || min3[id] === null) continue;
+      const availableMin = Number.isFinite(min3[id]) && min3[id] > 0 ? min3[id] : min;
+      products.push({id:String(id),b:cat.brands[brand],n:name,g:section ? 'm':'f',min:availableMin,img,chunk});
     }
     return {products,offline:status.offline};
   }
@@ -61,6 +71,7 @@ window.AromoCatalog = (() => {
     }));
     const d = (await chunks.get(key))[p.id];
     p.options = variants(d);
+    if (p.options.length) p.min = Math.min(...p.options.map(v=>v.price));
     p.detail = d;
   }
 

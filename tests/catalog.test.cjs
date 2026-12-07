@@ -31,3 +31,16 @@ test('flag unavailable edits and retain base catalog',async()=>{
   assert.equal(result.offline,true);
   assert.deepEqual(result.products.map(p=>p.id),['1','2','3']);
 });
+
+test('hide under 3 ml, keep master indices and use optional minimum-price sidecar',async()=>{
+  files.changes = {
+    2:{...item,v:[['2 мл',20,null],['3 мл',30,null],['100 мл',90,null]]},
+    4:{...item,v:[['1,5 мл',20,null]]},
+  };
+  files['min3.json'] = {1:null,3:70};
+  const {products}=await catalog.load();
+  assert.deepEqual(products.map(p=>p.id),['2','3']);
+  assert.deepEqual(products[0].options.map(v=>[v.title,v.index]),[['3 мл',1],['100 мл',2]]);
+  assert.equal(products[0].min,30);
+  assert.equal(products[1].min,70);
+});

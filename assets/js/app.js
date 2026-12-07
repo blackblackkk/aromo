@@ -4,7 +4,7 @@
   var CFG = window.AROMO_CONFIG || {};
   const catalog = window.AromoCatalog;
   const {products: PRODUCTS, offline} = await catalog.load();
-  const DECANTS = [2,3,5,10,15,20,30,50];
+  const DECANTS = [3,5,10,15,20,30,50];
   if (!PRODUCTS.length) throw Error('Empty catalog');
   if (offline) document.getElementById('catalog-status').hidden = false;
   var DELIVERY = CFG.delivery && CFG.delivery.length ? CFG.delivery
@@ -28,6 +28,7 @@
   var cart = store.get('aromo-cart', []).filter(l => byId[l.id] && Number.isInteger(l.qty) && l.qty > 0);
   await Promise.all(cart.map(l => catalog.details(byId[l.id])));
   cart = cart.filter(l => findVariant(byId[l.id],l.title));
+  store.set('aromo-cart', cart);
   var favs = store.get('aromo-favs', []).filter(function (id) { return byId[id]; });
 
   /* ---------- Состояние ---------- */
@@ -140,8 +141,8 @@
 
   function faqHtml() {
     var qa = [
-      ['Что такое распив?', 'Это аромат из оригинального флакона, перелитый в стеклянный атомайзер объёмом от 2 до 50 мл. Так можно познакомиться с парфюмом до покупки целого флакона или взять любимый аромат в поездку.'],
-      ['Какой объём взять для знакомства?', 'На первое знакомство обычно берут 2–3 мл: этого хватает, чтобы поносить аромат несколько дней и понять, как он раскрывается на коже. Если аромат уже знаком и нужен запас — 10 мл и больше.'],
+      ['Что такое распив?', 'Это аромат из оригинального флакона, перелитый в стеклянный атомайзер объёмом от 3 до 50 мл. Так можно познакомиться с парфюмом до покупки целого флакона или взять любимый аромат в поездку.'],
+      ['Какой объём взять для знакомства?', 'На первое знакомство обычно берут 3 мл: этого хватает, чтобы поносить аромат несколько дней и понять, как он раскрывается на коже. Если аромат уже знаком и нужен запас — 10 мл и больше.'],
       ['Куда вы доставляете?', 'По всей России. Срок и стоимость зависят от города и способа доставки — менеджер назовёт их, когда будет подтверждать заказ.'],
       ['Как оформить заказ?', 'Выберите аромат и объём, добавьте в корзину и оставьте контакты. Менеджер свяжется с вами, подтвердит наличие и согласует доставку и оплату.']
     ];
@@ -206,7 +207,7 @@
       '</section>' +
       '<section class="decant" id="decant"><div class="decant__in">' +
       '<div><h2>Сначала познакомьтесь. Флакон подождёт</h2>' +
-      '<p>Переливаем аромат из оригинального флакона в стеклянный атомайзер — от 2 до 50 мл. Поносите пару дней и решите, ваш ли это запах.</p>' +
+      '<p>Переливаем аромат из оригинального флакона в стеклянный атомайзер — от 3 до 50 мл. Поносите пару дней и решите, ваш ли это запах.</p>' +
       '<a class="btn btn--light" href="#catalog" data-action="reset-go">Выбрать аромат</a></div>' +
       '<div><p class="ladder__hint" id="ladder-hint">Нажмите на объём — покажем, на сколько его хватит</p>' +
       '<div class="ladder" role="group" aria-labelledby="ladder-hint">' + ladderHtml() + '</div>' +
@@ -331,9 +332,9 @@
   /* ---------- Страница аромата ---------- */
 
   function volsHtml(p) {
-    return '<h2>Варианты</h2><div class="vols__grid">' + p.options.map(v =>
-      '<button type="button" class="vol" data-action="vol" data-index="'+v.index+
-      '" aria-pressed="'+(sel===v.index)+'"><b>'+esc(v.title)+'</b><span>'+
+    return '<h2>Варианты</h2><div class="vols__grid">' + p.options.map((v, displayedIndex) =>
+      '<button type="button" class="vol" data-action="vol" data-index="'+displayedIndex+
+      '" aria-pressed="'+(sel===displayedIndex)+'"><b>'+esc(v.title)+'</b><span>'+
       (v.old ? '<s>'+rub(v.old)+'</s> ' : '')+rub(v.price)+'</span></button>'
     ).join('')+'</div>';
   }
@@ -408,7 +409,7 @@
       '<p>Отправляем заказы по всей России.</p></header>' +
       '<div class="prose"><div>' +
       '<h2>Как проходит заказ</h2><ol class="steps">' +
-      '<li><span><b>Соберите корзину</b><span>Выберите ароматы и объём: распив от 2 до 50 мл или целый флакон.</span></span></li>' +
+      '<li><span><b>Соберите корзину</b><span>Выберите ароматы и объём: распив от 3 до 50 мл или целый флакон.</span></span></li>' +
       '<li><span><b>Оставьте контакты</b><span>Имя, телефон, город и удобный способ доставки.</span></span></li>' +
       '<li><span><b>Подтвердите заказ с менеджером</b><span>Он проверит наличие, назовёт срок и стоимость доставки и согласует оплату.</span></span></li>' +
       '<li><span><b>Получите посылку</b><span>Флаконы и атомайзеры упаковываем так, чтобы они доехали целыми.</span></span></li></ol>' +
@@ -423,7 +424,7 @@
   function viewAbout() {
     var rows = [
       ['Оригинальная парфюмерия', 'От классики больших домов до нишевых марок. Если аромат существует, скорее всего, он у нас есть.', 'catalog', 'Открыть каталог'],
-      ['Распив и пробники от 2 до 50 мл', 'Не обязательно покупать флакон, чтобы понять, ваш ли это запах. Возьмите несколько миллилитров, поносите и решайте спокойно.', 'decant', 'Как устроен распив'],
+      ['Распив и пробники от 3 до 50 мл', 'Не обязательно покупать флакон, чтобы понять, ваш ли это запах. Возьмите несколько миллилитров, поносите и решайте спокойно.', 'decant', 'Как устроен распив'],
       ['Оперативная доставка по всей России', 'Быстро собираем заказы и отправляем в любой город. Флаконы и атомайзеры упаковываем так, чтобы они доехали целыми.', 'delivery', 'Доставка и оплата']
     ];
     return '<section class="about"><h1 class="visually-hidden">О магазине «Ароматно и точка»</h1>' +
@@ -461,7 +462,7 @@
     var body = $('#cart-body');
     if (!cart.length) {
       body.innerHTML = '<div class="cart-empty"><h3>В корзине пока пусто</h3>' +
-        '<p>Начните с каталога — любой аромат можно взять распивом от 2 мл.</p>' +
+        '<p>Начните с каталога — любой аромат можно взять распивом от 3 мл.</p>' +
         '<a class="btn" href="#catalog" data-action="cart-close">Открыть каталог</a></div>';
       return;
     }
@@ -748,6 +749,10 @@
         return;
       }
       if (ticket!==navigation) return;
+      if (!p.options.length) {
+        view.innerHTML = '<section class="page"><h1>Нет доступных объёмов</h1><p>Этот аромат сейчас недоступен. <a href="#catalog">Вернуться в каталог</a></p></section>';
+        return;
+      }
       html=viewProduct(p); title=p.b+' '+p.n;
     }
     else if (h === 'catalog') html = viewCatalog();
@@ -758,7 +763,7 @@
     else if (h === 'checkout') html = viewCheckout();
     else { html = viewHome(); if (h !== 'decant') h = ''; }
     title = title || TITLES[h];
-    document.title = (title ? title + ' — ' : '') + 'Ароматно и точка' + (title ? '' : ' — оригинальная парфюмерия, распив от 2 мл');
+    document.title = (title ? title + ' — ' : '') + 'Ароматно и точка' + (title ? '' : ' — оригинальная парфюмерия, распив от 3 мл');
     view.innerHTML = html;
     const checkout = view.querySelector('#order');
     if (checkout) checkout.gift = window.attachGift(checkout,
