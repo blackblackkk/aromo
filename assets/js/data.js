@@ -28,6 +28,16 @@ window.AromoCatalog = (() => {
     }
   }
 
+  const hiddenBrands = new Set([
+    "marcantoinebarrois", "marcantoinebarois",
+    "etatlibredorange", "etatlibredeorange", "eldo",
+    "filipposorcinelli", "philipsorcinelli", "philippsorcinelli", "philippsarchineli",
+    "philippsarchinelli", "filipposarchineli",
+    "fueguia1833", "fueguia", "fueegia", "fueegia1833",
+  ]);
+  const brandKey = label => String(label || "").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const brandHidden = label => hiddenBrands.has(brandKey(label));
+
   function allowedVolume(title) {
     const label = String(title || '').normalize('NFKC').trim();
     const volumes = [...label.matchAll(/(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(?:ml|мл)(?![\p{L}\p{N}_])/giu)].map(m=>m[1]);
@@ -47,15 +57,16 @@ window.AromoCatalog = (() => {
       json(base+'catalog.json'), changes(strict), json(base+'min3.json').catch(()=>({}))
     ]);
     const products = [];
+    const excluded = new Set(cat.items.filter(r=>brandHidden(cat.brands[r[2]])).map(r=>String(r[0])));
     for (const [id,d] of Object.entries(status.edits).reverse()) {
-      if (!d || !/^-?\d+$/.test(id)) continue;
+      if (!d || !/^-?\d+$/.test(id) || excluded.has(id) || brandHidden(d.brand)) continue;
       const options = variants(d);
       if (!options.length) continue;
       products.push({id,b:d.brand,n:d.name,g:+d.section ? 'm':'f',img:d.ph?.[0],
         min:Math.min(...options.map(v=>v.price)),options,detail:d});
     }
     for (const [id,section,brand,name,min,img,chunk] of cat.items) {
-      if (Object.hasOwn(status.edits,id) || min3[id] === null) continue;
+      if (excluded.has(String(id)) || Object.hasOwn(status.edits,id) || min3[id] === null) continue;
       const availableMin = Number.isFinite(min3[id]) && min3[id] > 0 ? min3[id] : min;
       products.push({id:String(id),b:cat.brands[brand],n:name,g:section ? 'm':'f',min:availableMin,img,chunk});
     }

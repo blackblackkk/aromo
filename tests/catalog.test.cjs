@@ -44,3 +44,24 @@ test('hide under 3 ml, keep master indices and use optional minimum-price sideca
   assert.equal(products[0].min,30);
   assert.equal(products[1].min,70);
 });
+
+test('hides the four brands in source cards and overrides without shifting variant indices',async()=>{
+  files['catalog.json'] = {brands:['Marc-Antoine Barrois','Fueguía 1833','Au Pays de la Fleur d’Oranger','Filippo Sorcinelli'],items:[
+    [11,0,0,'Ganymede',100,'',1],[12,0,1,'Perfume',100,'',1],
+    [13,0,2,'Keep',100,'',1],[14,0,3,'Remove',100,'',1],
+  ]};
+  files['1.json'] = {13:{...item, v:[['2 мл',20,null],['3 мл',30,null]]}};
+  files['min3.json'] = {};
+  files.changes = {
+    11:{...item,brand:'Other name'},
+    21:{...item,brand:'Etat Libre d’Orange'},
+    22:{...item,brand:'Etat Libre De Orange'},
+    23:{...item,brand:'Philipp Sarchineli'},
+    24:{...item,brand:'Fueegia'},
+    25:{...item,brand:'Philipp Plein'},
+  };
+  const {products}=await catalog.load();
+  assert.deepEqual(products.map(p=>p.id),['25','13']);
+  await catalog.details(products[1]);
+  assert.deepEqual(products[1].options.map(x=>[x.title,x.index]),[['3 мл',1]]);
+});
