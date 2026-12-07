@@ -296,12 +296,56 @@
       '<div><div class="toolbar"><button class="btn btn--ghost toolbar__filters" data-action="filters-open">Фильтры<i class="count" id="filters-n" hidden></i></button>' +
       '<label class="sort"><span>Сортировка</span><select id="sort" aria-label="Сортировка">' + sortOpt + '</select></label>' +
       '<div class="chips" id="chips"></div></div>' +
-      '<div class="grid" id="grid"></div><div class="more" id="more"></div></div>' +
+      '<div class="grid" id="grid"></div><div class="more" id="more"></div><section id="supplier-results" hidden aria-live="polite"></section></div>' +
       '</div></section>';
   }
 
   function chip(kind, value, label) {
     return '<button class="chip" data-action="chip" data-kind="' + kind + '" data-value="' + esc(value) + '" aria-label="Убрать фильтр: ' + esc(label) + '">' + esc(label) + ICON.x + '</button>';
+  }
+
+  const supplierAsset = "https://blackblackkk.github.io/aromatbot/supplier-search/search.js?v=1";
+  let supplierModule;
+  function getSupplier() {
+    return supplierModule ||= import(supplierAsset).catch(error=>{supplierModule=undefined;throw error;});
+  }
+
+  let supplierTicket=0, supplierLimit=24, supplierQuery="", supplierPreview=null;
+  async function renderSupplier() {
+    const ticket=++supplierTicket, query=F.q, target=$("#supplier-results");
+    if (!target) return;
+    target.hidden=true; target.replaceChildren();
+    if (catalog.norm(query).replace(/ /g,"").length<2 || F.max!=null || F.brand.length) return;
+    if (supplierQuery!==query) { supplierQuery=query; supplierLimit=24; }
+    try {
+      const supplier=await getSupplier();
+      if (ticket!==supplierTicket || query!==F.q || !target.isConnected) return;
+      const {rows,more}=await supplier.search(query,supplierLimit);
+      if (ticket!==supplierTicket || query!==F.q || !target.isConnected || !rows.length) return;
+      target.innerHTML='<h2>Из каталога поставщика</h2><div class="grid">'+rows.map((row,i)=>
+        `<article class="card"><button type="button" class="card__art niche" data-supplier="${i}" aria-label="${esc(row.brand+' '+row.name)}">
+        <img class="perfume" alt="" loading="lazy" src="${supplier.placeholder}"></button>
+        <div class="card__body"><p class="card__brand">${esc(row.brand)}</p>
+        <h3 class="card__name"><button type="button" class="link" data-supplier="${i}">${esc(row.name)}</button></h3>
+        <p class="card__meta">${esc(row.concentration)}</p><p class="card__price">Цена и наличие уточняются</p></div></article>`
+      ).join('')+'</div>'+(more?'<div class="more"><button type="button" class="btn btn--ghost" data-supplier-more>Показать ещё</button></div>':'');
+      target.onclick=e=>{
+        const item=e.target.closest("[data-supplier]");
+        if (item) { supplierPreview={row:rows[Number(item.dataset.supplier)],supplier}; go("supplier-preview"); }
+        if (e.target.closest("[data-supplier-more]")) { supplierLimit+=24; renderSupplier(); }
+      };
+      target.hidden=false;
+      const empty=$("#grid.empty");
+      if (empty) { empty.hidden=true; $("#cat-count").textContent="Найдены ароматы в каталоге поставщика"; }
+    } catch { /* Optional discovery never blocks ordinary catalog search. */ }
+  }
+
+  function viewSupplier({row,supplier}) {
+    return `<section class="page product"><header class="page__head"><a href="#catalog">← К результатам поиска</a>
+      <h1>${esc(row.name)}</h1><p>${esc(row.brand)} · ${esc(row.concentration)}</p></header>
+      <div class="product__layout"><div class="gallery"><img class="perfume" alt="" src="${supplier.placeholder}"></div>
+      <div><h2>Варианты</h2><ul>${row.variants.map(v=>"<li>"+esc(supplier.volumeLabel(v))+"</li>").join("")}</ul>
+      <p>Цена и наличие уточняются</p></div></div></section>`;
   }
 
   function updateGrid() {
@@ -321,12 +365,14 @@
         '<p>Уберите часть фильтров или проверьте запрос — возможно, аромат записан латиницей.</p>' +
         '<button class="btn" data-action="reset">Сбросить фильтры</button></div>';
       $('#more').innerHTML = '';
+      renderSupplier();
       return;
     }
     if (!grid.classList.contains('grid')) { grid.outerHTML = '<div class="grid" id="grid"></div>'; grid = $('#grid'); }
     grid.innerHTML = list.slice(0, shown).map(card).join('');
     $('#more').innerHTML = n > shown
       ? '<button class="btn btn--ghost" data-action="more">Показать ещё ' + Math.min(PAGE, n - shown) + '</button>' : '';
+    renderSupplier();
   }
 
   /* ---------- Страница аромата ---------- */
@@ -672,7 +718,7 @@
       ? list.slice(0, 5).map(function (p) {
         return '<a class="search__item" href="#product-' + p.id + '">' + flacon(p) + '<span><b>' + esc(p.n) + '</b><span>' + esc(p.b) + ' — от ' + rub(p.min) + '</span></span></a>';
       }).join('') + '<button type="submit" class="search__all">Показать все результаты: ' + list.length + '</button>'
-      : '<p class="search__empty">Ничего не нашлось. Попробуйте название бренда или аромата.</p>';
+      : '<button type="submit" class="search__all">Искать также в каталоге поставщика</button>';
     box.hidden = false;
     syncPopular(input, box);
   }
@@ -755,6 +801,7 @@
       }
       html=viewProduct(p); title=p.b+' '+p.n;
     }
+    else if (h === 'supplier-preview' && supplierPreview && F.q.trim()) { html=viewSupplier(supplierPreview); title=supplierPreview.row.name; }
     else if (h === 'catalog') html = viewCatalog();
     else if (h === 'brands') html = viewBrands();
     else if (h === 'delivery') html = viewDelivery();
